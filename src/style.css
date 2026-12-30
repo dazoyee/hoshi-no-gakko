@@ -181,6 +181,49 @@ main {
   opacity: 0.35;
 }
 
+/* 間違えた答えには、角に×印を付ける。何を選んだかは読めるようにしておく。 */
+.key.is-wrong {
+  --face: #ffc9bf;
+  --edge: #b3261e;
+}
+
+.key.is-wrong:disabled {
+  opacity: 0.6;
+}
+
+.controls[inert] .key.is-wrong {
+  opacity: 1;
+}
+
+.key.is-wrong::after {
+  content: '';
+  position: absolute;
+  top: -13px;
+  right: -7px;
+  width: 38px;
+  height: 38px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background:
+    linear-gradient(45deg, transparent 43%, #fff 43% 57%, transparent 57%) center / 62% 62% no-repeat,
+    linear-gradient(-45deg, transparent 43%, #fff 43% 57%, transparent 57%) center / 62% 62% no-repeat,
+    #d3352a;
+}
+
+/* 正しい答えを教えるとき */
+.key.is-answer {
+  --face: #ffe58a;
+  --edge: #9a6a00;
+  animation: glow 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  to {
+    outline: 6px solid var(--star);
+    outline-offset: 2px;
+  }
+}
+
 .round-button {
   flex: none;
   display: grid;
@@ -243,8 +286,17 @@ main {
 
 .home {
   display: grid;
-  grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
   padding-bottom: 0;
+}
+
+.endless-all {
+  grid-row: 4;
+  justify-self: center;
+  min-height: 50px;
+  margin: 8px 0 12px;
+  padding-inline: 26px;
+  font-size: 22px;
 }
 
 .home-header {
@@ -397,7 +449,7 @@ main {
 
 .ground {
   position: relative;
-  grid-row: 4;
+  grid-row: 5;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: end;
@@ -487,9 +539,21 @@ main {
   gap: 12px;
 }
 
+/* 端の影が切れないように、内側に余白を取る。 */
+.game-list.scroll {
+  grid-auto-rows: minmax(132px, 156px);
+  align-content: start;
+  margin-inline: calc(var(--side) * -1);
+  padding: 2px var(--side) 12px;
+}
+
+.game-list.scroll button {
+  touch-action: pan-y;
+}
+
 .game-card {
   display: grid;
-  grid-template: auto auto / 62px minmax(0, 1fr);
+  grid-template: auto auto / 62px minmax(0, 1fr) auto;
   align-content: center;
   align-items: center;
   gap: 6px 12px;
@@ -500,7 +564,18 @@ main {
 }
 
 .game-card h2 {
-  font-size: 21px;
+  font-size: 20px;
+  line-height: 1.15;
+  word-break: keep-all;
+}
+
+.endless {
+  gap: 5px;
+  min-height: 42px;
+  padding: 2px 12px;
+  border-radius: 21px;
+  font-size: 16px;
+  white-space: nowrap;
 }
 
 .game-icon {
@@ -661,6 +736,34 @@ main {
   transition: left 0.9s cubic-bezier(0.5, 0, 0.2, 1);
 }
 
+/* 「ずっと」で集めた星の数 */
+.tally {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 22px;
+}
+
+.tally .icon {
+  color: #f0a400;
+}
+
+.tally.is-earned {
+  animation: earn 0.6s;
+}
+
+@keyframes earn {
+  40% {
+    transform: scale(1.5);
+  }
+}
+
+.got-it {
+  width: 100%;
+  min-height: 68px;
+  font-size: 26px;
+}
+
 .talk {
   display: flex;
   align-items: center;
@@ -753,8 +856,10 @@ main {
 }
 
 .is-reading .choice {
+  padding-inline: 4px;
   font-family: var(--textbook);
-  font-size: clamp(22px, 7.2vw, 32px);
+  font-size: clamp(20px, 6.6vw, 32px);
+  white-space: nowrap;
 }
 
 .is-kanji .choice {
@@ -778,6 +883,10 @@ main {
   font-size: clamp(34px, 12cqw, 56px);
   line-height: 1.2;
   white-space: nowrap;
+}
+
+.formula.is-long {
+  font-size: clamp(28px, 9.6cqw, 48px);
 }
 
 .formula b {
@@ -848,9 +957,12 @@ main {
 }
 
 .blocks {
+  --cube: clamp(8px, min(3.7cqw, (100cqh - 110px) / 11), 14px);
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
-  gap: 5px;
+  gap: 4px;
+  max-width: 100%;
   padding: 8px 10px;
   border-radius: 12px;
   background: #fff;
@@ -863,24 +975,61 @@ main {
 }
 
 .blocks .bar {
-  width: 11px;
+  width: calc(var(--cube) * 0.8);
   min-height: 0;
-  height: 76px;
+  height: calc(var(--cube) * 5.4);
+}
+
+.blocks .plate {
+  display: grid;
+  place-items: center;
+  width: calc(var(--cube) * 2.6);
+  height: calc(var(--cube) * 2.6);
+  background: #34b27b;
+  color: #fff;
+  font-size: calc(var(--cube) * 1.05);
 }
 
 .blocks span {
   display: grid;
-  grid-template-columns: repeat(3, 14px);
+  grid-template-columns: repeat(3, var(--cube));
   gap: 4px;
 }
 
+.blocks span:empty {
+  display: none;
+}
+
 .blocks .cube {
-  height: 14px;
+  height: var(--cube);
   background: #38a3ea;
 }
 
 .blocks .gone {
   opacity: 0.25;
+}
+
+/* かけざん: 同じ数のまとまりを段に並べる。 */
+.groups {
+  --dot: min(26px, 82cqw / var(--columns) - 4px, (100cqh - 140px) / var(--rows) - 5px);
+  display: grid;
+  gap: 3px;
+}
+
+.groups li {
+  display: flex;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(35 38 79 / 0.25);
+}
+
+.groups i {
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--color);
 }
 
 /* 時計 */
@@ -1055,6 +1204,15 @@ main {
 
 .choice .picture {
   font-size: inherit;
+}
+
+/* 数だけ並べた絵 */
+.picture.is-many {
+  display: block;
+  max-width: 5.6em;
+  font-size: 25px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .picture.is-happy {
@@ -1249,8 +1407,25 @@ main {
 
 .english {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 14px;
+  justify-content: center;
+  gap: 0 14px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.new-word {
+  font-size: min(30cqw, 34cqh, 110px);
+  line-height: 1.15;
+}
+
+.new-word .picture {
+  font-size: inherit;
+}
+
+.new-word .picture.is-many {
+  font-size: 34px;
 }
 
 .english b {
@@ -1401,6 +1576,12 @@ main {
   font-size: 18px;
 }
 
+.gate.is-long {
+  padding-inline: 10px;
+  font-size: 20px;
+  word-break: keep-all;
+}
+
 .belt-item {
   width: min(44cqw, 46cqh, 180px);
   aspect-ratio: 1;
@@ -1464,6 +1645,14 @@ main {
 
 .result-stars i:nth-child(2) {
   font-size: 1.25em;
+}
+
+.result-stars.is-many {
+  font-size: 46px;
+}
+
+.result-stars.is-many i {
+  font-size: 1em;
 }
 
 .result-stars .is-shown {
@@ -1592,6 +1781,12 @@ main {
   touch-action: pan-y;
 }
 
+/* 仲間が増えても重くならないよう、見えている分だけを描く。 */
+.friend-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 126px;
+}
+
 .friend-card svg {
   width: 100%;
   max-width: 84px;
@@ -1695,13 +1890,16 @@ main {
   color: #5b5f8c;
 }
 
-.parent .weak-row td {
+.parent .detail-row td {
   border-top: 0;
   padding-top: 0;
-  color: #98306f;
   font-size: 13px;
   user-select: text;
   -webkit-user-select: text;
+}
+
+.parent .weak-items {
+  color: #98306f;
 }
 
 .toggles {
@@ -1833,6 +2031,14 @@ main {
     min-height: 84px;
   }
 
+  .is-reading .choice {
+    font-size: clamp(19px, 2.9vw, 26px);
+  }
+
+  .game-card h2 {
+    font-size: 17px;
+  }
+
   .pairs-3 {
     --columns: 6;
     --rows: 1;
@@ -1850,6 +2056,26 @@ main {
 
   .card-table {
     max-width: none;
+  }
+
+  .home {
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  }
+
+  .home > :not(.space, .endless-all) {
+    grid-column: 1 / -1;
+  }
+
+  .endless-all {
+    grid-area: 3 / 2;
+    align-self: center;
+    margin: 0 0 0 8px;
+    padding-inline: 14px;
+    font-size: 17px;
+  }
+
+  .ground {
+    grid-row: 4;
   }
 
   .space {
@@ -1881,7 +2107,8 @@ main {
     padding-bottom: calc(var(--safe-bottom) + 8px);
   }
 
-  .game-list {
+  .game-list,
+  .game-list.scroll {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: auto;
     gap: 10px;
@@ -1934,6 +2161,7 @@ main {
   .result-actions {
     grid-column: 1 / -1;
     display: flex;
+    align-items: center;
     justify-content: center;
     width: auto;
     min-height: 60px;

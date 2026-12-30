@@ -3,7 +3,7 @@ import { randomBetween } from './random';
 
 const PAPER = ['#ff7f5c', '#ffc83d', '#38a3ea', '#34b27b', '#ffffff', '#e76bb0'];
 /** 端末の「視差効果を減らす」が入っているか。 */
-export const calm = matchMedia('(prefers-reduced-motion: reduce)');
+export const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function fly(parent: HTMLElement, node: HTMLElement, frames: Keyframe[], ms: number, easing = 'ease-out'): void {
   parent.append(node);
@@ -21,7 +21,7 @@ const STAR = `
 
 /** 正解した場所から星が飛び散る。 */
 export function starBurst(parent: HTMLElement, at: Point): void {
-  const count = calm.matches ? 4 : 9;
+  const count = isCalm() ? 4 : 9;
   for (let i = 0; i < count; i++) {
     const angle = (i / count) * Math.PI * 2 + randomBetween(-0.2, 0.2);
     const reach = randomBetween(60, 120);
@@ -47,7 +47,7 @@ export function starBurst(parent: HTMLElement, at: Point): void {
 }
 
 export function confetti(parent: HTMLElement): void {
-  const count = calm.matches ? 8 : 40;
+  const count = isCalm() ? 8 : 40;
   for (let i = 0; i < count; i++) {
     const node = el('i', i % 2 ? 'scrap' : 'scrap scrap-square');
     node.style.left = `${randomBetween(0, 100)}%`;

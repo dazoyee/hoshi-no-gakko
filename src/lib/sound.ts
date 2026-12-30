@@ -83,9 +83,14 @@ export const sound = {
   right() {
     [0, 2, 5].forEach((step, i) => bell(SCALE[step]!, 0.35, i * 0.09));
   },
-  /** 責める音にしない。 */
+  /** 正解の音と聞き分けられるよう、低い音を 2 つ続ける。責める音にはしない。 */
   wrong() {
-    tone(330, { to: 240, seconds: 0.22, type: 'triangle', volume: 0.35 });
+    tone(294, { seconds: 0.16, type: 'triangle', volume: 0.45 });
+    tone(220, { to: 196, seconds: 0.3, type: 'triangle', volume: 0.45, delay: 0.17 });
+  },
+  /** 間違えたあとで正しい答えにたどり着いたとき。 */
+  settled() {
+    [1, 2].forEach((step, i) => bell(SCALE[step]!, 0.25, i * 0.12));
   },
   flip() {
     hiss(2400, 0.08, 0.5);
@@ -98,7 +103,7 @@ export const sound = {
     hiss(1200, 0.35, 0.35);
   },
   star(index: number) {
-    bell([783.99, 987.77, 1318.51][index]!, 0.4);
+    bell([783.99, 987.77, 1318.51, 1567.98, 1760][index]!, 0.4);
   },
   cheer() {
     [0, 2, 3, 5, 3, 5].forEach((step, i) => bell(SCALE[step]!, 0.32, i * 0.12));

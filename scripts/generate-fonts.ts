@@ -1,7 +1,7 @@
 // 使う文字だけを取り出したフォントを src/assets に作る。文字を増やしたら npm run generate:fonts で作り直す。
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import subsetFont from 'subset-font';
-import { kanaCharacters, kanjiCharacters } from '../src/content/characters.ts';
+import { kanaCharacters, kanjiCharacters, secondGradeKanji } from '../src/content/characters.ts';
 
 const root = new URL('..', import.meta.url);
 const fonts = [
@@ -15,7 +15,7 @@ const fonts = [
     source: '@expo-google-fonts/klee-one/600SemiBold/KleeOne_600SemiBold.ttf',
     license: '@expo-google-fonts/klee-one/LICENSE_FONT',
     name: 'klee-one',
-    text: kanaCharacters + kanjiCharacters,
+    text: kanaCharacters + kanjiCharacters + secondGradeKanji,
   },
 ];
 

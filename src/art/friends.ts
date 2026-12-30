@@ -21,8 +21,8 @@ const f = (name: string, body: Body, topper: Topper, pattern: Pattern, color: st
   accent,
 });
 
-/** 図鑑に並ぶ順。この順に仲間になる。 */
-export const friends: readonly Friend[] = [
+/** 手で決めた、はじめの 24 人。この順に仲間になる。 */
+const firstFriends: readonly Friend[] = [
   f('ほしまる', 'star', 'none', 'plain', '#ffc83d', '#ff9f1c'),
   f('ぽこ', 'round', 'antenna', 'belly', '#38a3ea', '#fff3c4'),
   f('みみのん', 'egg', 'bunny', 'belly', '#ffb3cf', '#ffffff'),
@@ -48,6 +48,47 @@ export const friends: readonly Friend[] = [
   f('よるまる', 'round', 'crown', 'spots', '#39407f', '#ffd34d'),
   f('にじほし', 'star', 'crown', 'patch', '#5fd0e8', '#ff8fb0'),
 ];
+
+/** 25 人目からの、名前と色の部品。組み合わせて、いくらでも増やせる。 */
+const HEADS = [
+  'ゆめ', 'はな', 'もり', 'かぜ', 'くも', 'うみ', 'かわ', 'ゆき', 'あめ', 'もも', 'うめ', 'さくら', 'みかん',
+  'りんご', 'ひかり', 'しずく', 'すず', 'こはく', 'わた', 'もこ', 'ふわ', 'ぽか', 'あわ', 'つぼみ', 'みどり', 'こだま',
+];
+const TAILS = ['まる', 'りん', 'ぽん', 'のん', 'すけ', 'みん', 'らん', 'ぴー', 'ぽぽ', 'ろん'];
+const BODIES: readonly Body[] = ['round', 'drop', 'square', 'star', 'cloud', 'egg', 'ghost', 'hexagon'];
+const TOPPERS: readonly Topper[] = [
+  'antenna', 'cat', 'bunny', 'horn', 'leaf', 'crown', 'ring', 'flame', 'propeller', 'bow', 'none',
+];
+const PATTERNS: readonly Pattern[] = ['plain', 'belly', 'spots', 'stripes', 'patch'];
+/** 体の色と、飾りや模様の色。 */
+const COLORS: readonly (readonly [string, string])[] = [
+  ['#ff9d7a', '#fff0d6'], ['#6cc7f2', '#1f78b8'], ['#b6e36b', '#4c9a2a'], ['#ffd36e', '#e2703a'], ['#c79bf2', '#7a4fc0'],
+  ['#ff8fa3', '#ffe27a'], ['#7fdcc4', '#ffffff'], ['#f7e8c9', '#c98b4a'], ['#9fb4ff', '#ffd34d'], ['#ffb0e0', '#c94f9a'],
+  ['#a8e0a0', '#ff9f6b'], ['#e9ecf7', '#7d88c9'], ['#f5a94f', '#8f4a1c'],
+];
+
+/**
+ * 図鑑の番号から決まる仲間。25 人目からは、番号だけをもとに部品を組み合わせる。
+ * 部品の数や順を変えると、もう会った仲間の姿まで変わってしまう。
+ */
+export function friendAt(index: number): Friend {
+  const first = firstFriends[index];
+  if (first) return first;
+  const n = index - firstFriends.length;
+  const names = HEADS.length * TAILS.length;
+  const lap = Math.floor(n / names);
+  const head = HEADS[n % HEADS.length]!;
+  const tail = TAILS[(n + Math.floor(n / HEADS.length)) % TAILS.length]!;
+  const [color, accent] = COLORS[(n * 5) % COLORS.length]!;
+  return {
+    name: `${head}${tail}${lap > 0 ? ` ${lap + 1}ごう` : ''}`,
+    body: BODIES[(n * 3 + 1) % BODIES.length]!,
+    topper: TOPPERS[(n * 4 + 2) % TOPPERS.length]!,
+    pattern: PATTERNS[(n * 2 + 1) % PATTERNS.length]!,
+    color,
+    accent,
+  };
+}
 
 const INK = '#23264f';
 

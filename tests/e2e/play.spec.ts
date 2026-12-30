@@ -1,16 +1,22 @@
 import { expect, test } from '@playwright/test';
 import {
+  answerRound,
   ARROWS,
   cardPairs,
-  formulaAnswer,
   GAMES,
+  missChoice,
+  OPENED,
   openGame,
   playThrough,
+  rested,
+  rightChoice,
   robotProgram,
+  savedProgress,
   seedProgress,
   settled,
   shownTime,
   solveRound,
+  sortingAnswer,
 } from './helpers';
 
 let errors: string[];
@@ -24,13 +30,14 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-for (const { title } of GAMES) {
+for (const { title, rounds } of GAMES) {
   for (const level of [0, 1, 2]) {
     test(`${title}: ${level + 1} 段階目を、最後まで遊んで星を 3 つもらう`, async ({ page }) => {
       test.slow();
+      await seedProgress(page, OPENED);
       await page.goto('./');
       await openGame(page, title, level);
-      await playThrough(page, title);
+      await playThrough(page, rounds);
       await expect(page.getByRole('img', { name: 'ほし 3こ' })).toBeVisible();
       await page.getByRole('button', { name: 'おわる' }).tap();
       await settled(page);
@@ -40,44 +47,90 @@ for (const { title } of GAMES) {
   }
 }
 
-test('間違えると、その選択肢が消えてヒントが出る。答え直せば先へ進み、にがてに残る', async ({ page }) => {
+test('間違えると×印とヒントが出て、最後にもう一度挑戦する。にがてにも残る', async ({ page }) => {
   test.slow();
   await page.goto('./');
   const stage = await openGame(page, 'たしざん', 1);
   const formula = (await stage.locator('.formula').textContent())!.replace(' ＝ ？', '');
-  const answer = String(await formulaAnswer(stage));
-  const names = await stage.locator('.choice').allTextContents();
-  const wrong = stage.locator('.choice').nth(names.findIndex((name) => name !== answer));
-  await wrong.tap();
+  const wrong = await missChoice(stage);
+  await expect(wrong).toHaveClass(/is-wrong/);
+  await expect(stage.locator('.bubble')).toContainText('ちがうよ');
+  await rested(stage);
   await expect(wrong).toBeDisabled();
   await expect(stage.locator('.bubble')).toContainText('10の まとまりを つくろう');
   await expect(stage.locator('.ten-frame').first().locator('.empty')).toHaveCount(0);
-  await playThrough(page, 'たしざん');
-  const weak = await page.evaluate(() => JSON.parse(localStorage.getItem('hoshi-no-gakko:progress')!).weak);
-  expect(weak).toEqual({ [`addition/${formula}`]: 2 });
+  await playThrough(page, 6);
+  // 星は、最初の挑戦だけで決まる。もう一度の挑戦でできても、にがての印は 1 つ残る。
+  await expect(page.getByRole('img', { name: 'ほし 3こ' })).toBeVisible();
+  const { weak, records } = await savedProgress(page);
+  expect(weak).toEqual({ [`addition/${formula}`]: 1 });
+  expect(records.addition).toEqual({ plays: 1, rounds: 5, clean: 4 });
 });
 
 test('間違いが多くても、最後まで遊べば星を 1 つもらえる', async ({ page }) => {
-  test.slow();
+  test.setTimeout(180_000);
   await page.goto('./');
   const stage = await openGame(page, 'ひきざん', 0);
   for (let i = 0; i < 5; i++) {
     await expect(stage.getByRole('progressbar')).toHaveAttribute('aria-valuenow', String(i));
-    const answer = String(await formulaAnswer(stage));
-    const names = await stage.locator('.choice').allTextContents();
-    await stage.locator('.choice').nth(names.findIndex((name) => name !== answer)).tap();
-    await solveRound(page, 'ひきざん', i);
+    await missChoice(stage);
+    await rested(stage);
+    await solveRound(page, i, 10);
   }
+  await expect(stage.locator('.bubble')).toContainText('もういちど！');
+  await playThrough(page, 10, 5);
   await expect(page.getByRole('img', { name: 'ほし 1こ' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'おわる' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'つぎの むずかしさ' })).toHaveCount(0);
+});
+
+test('もしも わけ: 間違えた物は、理由を見せてから、あとでもう一度出す', async ({ page }) => {
+  test.slow();
+  await page.goto('./');
+  const stage = await openGame(page, 'もしも わけ', 0);
+  const right = await sortingAnswer(stage);
+  const item = await stage.locator('.belt-item').getAttribute('aria-label');
+  await stage.getByRole('button', { name: right === 'はい' ? 'いいえ' : 'はい', exact: true }).tap();
+  await expect(stage.locator('.bubble')).toContainText('ちがうよ');
+  await expect(stage.locator('.bubble')).toContainText(`${item}は 「${right}」だよ`);
+  await expect(stage.locator('.pips .is-done')).toHaveCount(0);
+  await expect(stage.locator('.bubble')).toContainText('あてはまるかな？', { timeout: 5000 });
+  await answerRound(stage);
+  await expect(stage.locator('.buddy')).toHaveAttribute('data-mood', 'happy');
+});
+
+test('ことばづくり: 違う字には×印が付き、少しの間は次を押せない', async ({ page }) => {
+  await page.goto('./');
+  const stage = await openGame(page, 'ことばづくり', 0);
+  const used = stage.locator('.tile.is-used');
+  // どれが違う字かは画面だけでは決まらないので、×印が付くまで順に押す。
+  let wrong = 0;
+  for (; wrong < (await stage.locator('.tile').count()); wrong++) {
+    const before = await used.count();
+    await stage.locator('.tile').nth(wrong).tap();
+    if ((await used.count()) === before) break;
+  }
+  await expect(stage.locator('.tile').nth(wrong)).toHaveClass(/is-wrong/);
+  await expect(stage.locator('.tile.is-wrong')).toHaveCount(0);
+});
+
+test('とけい: 何時かが合っているときは、分の針を見るヒントを出す', async ({ page }) => {
+  await page.goto('./');
+  const stage = await openGame(page, 'とけい', 2);
+  const { hour } = await shownTime(stage);
+  const right = await rightChoice(stage);
+  const names = await stage.locator('.choice').allTextContents();
+  const name = names.find((text) => text.startsWith(`${hour}じ`) && text !== right)!;
+  await stage.getByRole('button', { name, exact: true }).tap();
+  await rested(stage);
+  await expect(stage.locator('.bubble')).toContainText('あおい はりの めもりを かぞえよう');
 });
 
 test('とけい: 指で針を回せる', async ({ page }) => {
   test.slow();
   await page.goto('./');
   const stage = await openGame(page, 'とけい', 0);
-  await solveRound(page, 'とけい', 0);
+  await solveRound(page, 0, 5);
   await expect(stage.locator('.clock-panel')).toBeVisible();
   // 問題が出てくる演出の間は、時計の位置が動いている。
   await page.waitForTimeout(400);
@@ -122,7 +175,7 @@ test('星が 5 つたまると仲間に会え、相棒にすると次に開い�
   await seedProgress(page, { stars: 4 });
   await page.goto('./');
   await openGame(page, 'もしも わけ', 0);
-  await playThrough(page, 'もしも わけ');
+  await playThrough(page, 3);
   await page.getByRole('button', { name: 'あたらしい なかまに あう' }).tap();
   await expect(page.locator('.result-message')).toHaveText('ぽこが なかまに なった！');
   await page.getByRole('button', { name: 'あいぼうに する' }).tap();

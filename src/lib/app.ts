@@ -1,4 +1,4 @@
-import { calm } from './effects';
+import { isCalm } from './effects';
 import type { Point } from './dom';
 import { hush } from './voice';
 
@@ -24,11 +24,11 @@ export function go(screen: Screen, at?: Point): void {
 
   previous.node.inert = true;
   const spot = at ? `${at.x}px ${at.y}px` : '50% 50%';
-  const frames = calm.matches
+  const frames = isCalm()
     ? [{ opacity: 0 }, { opacity: 1 }]
     : [{ clipPath: `circle(0% at ${spot})` }, { clipPath: `circle(150% at ${spot})` }];
   const remove = () => previous.node.remove();
-  node.animate(frames, { duration: calm.matches ? 150 : 420, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(
+  node.animate(frames, { duration: isCalm() ? 150 : 420, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(
     remove,
     remove,
   );

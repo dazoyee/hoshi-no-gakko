@@ -1,10 +1,11 @@
-import { friendArt, friends, type Mood } from '../art/friends';
+import { friendArt, friendAt, type Mood } from '../art/friends';
 import { arrowIcon, eraseIcon, playIcon } from '../art/icons';
+import { makeCourse } from '../content/robot-courses';
 import { robotLevels, runProgram, sameCell, type Cell, type Direction, type RobotStage } from '../content/robot-stages';
 import { button, centerOf, el } from '../lib/dom';
 import { player } from '../lib/player';
 import { onRelease } from '../lib/press';
-import { sample } from '../lib/random';
+import { pick } from '../lib/random';
 import { sound } from '../lib/sound';
 import { after } from '../lib/time';
 import { ja } from '../lib/voice';
@@ -31,12 +32,13 @@ const FLAG = art('<path d="M12 36V5" fill="none" stroke-width="3.5"/><path d="M1
 /** 命令を並べて、相棒をゴールまで動かす。失敗しても命令は残り、直してやり直せる。 */
 function round(course: RobotStage): Round {
   const repeats = course.repeat > 1;
-  const partner = (mood: Mood) => friendArt(friends[player.progress.partner]!, mood);
+  const partner = (mood: Mood) => friendArt(friendAt(player.progress.partner), mood);
   return {
+    kind: 'play',
     key: course.name,
     allowance: 2,
     mount(stage) {
-      const goal = course.gems.length > 0 ? 'ほうせきを とって、はたまで いこう' : 'はたまで いこう';
+      const goal = course.gems.length > 0 ? 'ほうせきを とって、 はたまで いこう' : 'はたまで いこう';
       if (repeats) {
         stage.ask(
           `ぜんぶを ${course.repeat}かい くりかえすよ`,
@@ -162,12 +164,9 @@ export const robotGame: Game = {
   title: 'めいれい たんけん',
   planet: 'meirei',
   icon: `<span class="icon-robot">${arrowIcon(0)}${FLAG}</span>`,
-  levels: ['じゅんばん', 'いわを よける', 'くりかえし'],
-  rounds(level) {
-    const courses = robotLevels[level];
-    // やさしいものから順に出す。
-    return sample(courses, 3)
-      .sort((a, b) => courses.indexOf(a) - courses.indexOf(b))
-      .map(round);
+  steps: ['じゅんばん', 'いわを よける', 'くりかえし', 'ひろい めいろ', 'ながい くりかえし'],
+  rounds(step) {
+    const fixed = robotLevels[step];
+    return [fixed ? pick(fixed) : makeCourse(step), makeCourse(step), makeCourse(step)].map(round);
   },
 };

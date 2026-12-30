@@ -1,22 +1,27 @@
 import {
+  addMinutes,
   handAngles,
+  laterChoices,
   minuteSteps,
+  passedSpeech,
+  passedText,
+  randomLater,
   randomTime,
   sameTime,
   timeChoices,
   timeSpeech,
   timeText,
   wrapHour,
+  type Later,
   type Time,
 } from '../content/clock';
 import { arrowIcon } from '../art/icons';
 import { button, centerOf, el, type Point } from '../lib/dom';
 import { onRelease, onTouch } from '../lib/press';
-import type { Level } from '../lib/progress';
 import { range } from '../lib/random';
 import { sound } from '../lib/sound';
 import { ja } from '../lib/voice';
-import { showChoices } from './choices';
+import { showChoices, type Choice, type Line } from './choices';
 import { ROUNDS, type Game, type Round, type Stage } from './game';
 
 function clockArt(): string {
@@ -58,30 +63,69 @@ function createClock(): { node: HTMLElement; show: (time: Time) => void } {
   };
 }
 
-function read(time: Time, level: Level): Round {
+const toChoice =
+  (answer: Time) =>
+  (time: Time): Choice => ({ markup: timeText(time), name: timeText(time), right: sameTime(time, answer) });
+
+const line = (text: string): Line => ({ text, speeches: [ja(text)] });
+const answerLine = (time: Time): Line => ({
+  text: `こたえは ${timeText(time)} だよ`,
+  speeches: [ja(`こたえは、${timeSpeech(time)}だよ`)],
+});
+
+function read(time: Time, step: number): Round {
   return {
+    kind: 'quiz',
     key: timeText(time),
     mount(stage) {
       stage.ask('なんじ かな？', ja('とけいは、なんじ かな？'));
       const clock = createClock();
       clock.show(time);
       stage.board.append(clock.node);
-      showChoices(
-        stage,
-        timeChoices(time, level).map((choice) => ({
-          markup: timeText(choice),
-          name: timeText(choice),
-          right: sameTime(choice, time),
-        })),
-        {
-          className: 'is-time',
-          praise: [ja(timeSpeech(time))],
-          onMiss() {
-            const hint = level === 0 ? 'あかい はりを みよう' : 'あかい はりは どこを すぎた？';
-            stage.ask(hint, ja(hint));
-          },
+      const times = timeChoices(time, step);
+      showChoices(stage, times.map(toChoice(time)), {
+        className: 'is-time',
+        praise: [ja(timeSpeech(time))],
+        hint({ name }) {
+          const chosen = times.find((other) => timeText(other) === name);
+          // 何時かが合っていれば、分の針に目を向けてもらう。
+          if (chosen?.hour === time.hour) {
+            return line(step < 2 ? 'あおい はりを みよう' : 'あおい はりの めもりを かぞえよう');
+          }
+          return line(step === 0 ? 'あかい はりを みよう' : 'あかい はりは どこを すぎた？');
         },
-      );
+        teach: () => answerLine(time),
+      });
+    },
+  };
+}
+
+/** 時計を見て、何分か後の時刻を選ぶ。 */
+function later(question: Later): Round {
+  const { from, passed } = question;
+  const answer = addMinutes(from, passed);
+  const after = `${passedText(passed)}ご`;
+  return {
+    kind: 'quiz',
+    key: `${timeText(from)}の ${after}`,
+    mount(stage) {
+      stage.ask(`${after}は なんじ？`, ja(`とけいの じかんから、${passedSpeech(passed)}ごは、なんじ？`));
+      const clock = createClock();
+      clock.show(from);
+      stage.board.append(clock.node);
+      showChoices(stage, laterChoices(question).map(toChoice(answer)), {
+        className: 'is-time',
+        praise: [ja(timeSpeech(answer))],
+        hint: () => ({
+          text: `いまは ${timeText(from)}。 はりを すすめよう`,
+          speeches: [ja(`いまは、${timeSpeech(from)}。はりを、${passedSpeech(passed)} すすめて、かんがえよう`)],
+        }),
+        teach() {
+          clock.show(answer);
+          return answerLine(answer);
+        },
+        onSolve: () => clock.show(answer),
+      });
     },
   };
 }
@@ -89,15 +133,17 @@ function read(time: Time, level: Level): Round {
 type Hand = 'hour' | 'minute';
 
 /** 針を指で回して、言われた時刻に合わせる。 */
-function set(target: Time, level: Level): Round {
+function set(target: Time, level: number): Round {
   return {
+    kind: 'quiz',
     key: timeText(target),
     allowance: 1,
     mount(stage) {
       const wanted = timeText(target);
       stage.ask(`${wanted}に しよう`, ja(`とけいの はりを うごかして、${timeSpeech(target)}に しよう`));
-      const step = minuteSteps[level];
+      const step = minuteSteps[level]!;
       let time: Time = { hour: 12, minute: 0 };
+      let misses = 0;
       const clock = createClock();
       clock.node.classList.add('is-movable');
       const change = (next: Time) => {
@@ -137,11 +183,23 @@ function set(target: Time, level: Level): Round {
           stage.solve(centerOf(clock.node), ja(timeSpeech(target)));
           return;
         }
-        stage.miss(done);
-        stage.ask(
-          `いまは ${timeText(time)}。 ${wanted}に しよう`,
-          ja(`いまは、${timeSpeech(time)}。${timeSpeech(target)}に しよう`),
-        );
+        misses += 1;
+        stage.wrong(done, () => {
+          if (misses < 2) {
+            stage.ask(
+              `いまは ${timeText(time)}。 ${wanted}に しよう`,
+              ja(`いまは、${timeSpeech(time)}。${timeSpeech(target)}に しよう`),
+            );
+            return;
+          }
+          // 直す針と、合わせる場所を教える。
+          const { text, speeches } = line(
+            time.hour === target.hour
+              ? `ながい はりを ${target.minute / 5 || 12}に あわせよう`
+              : `みじかい はりを ${target.hour}の ところに しよう`,
+          );
+          stage.ask(text, ...speeches);
+        });
       });
       panel.append(done);
       stage.controls.append(panel);
@@ -152,11 +210,11 @@ function set(target: Time, level: Level): Round {
 function followFinger(
   stage: Stage,
   node: HTMLElement,
-  level: Level,
+  level: number,
   current: () => Time,
   change: (time: Time) => void,
 ): void {
-  const step = minuteSteps[level];
+  const step = minuteSteps[level]!;
   let held: Hand | null = null;
   const polar = (event: PointerEvent) => {
     const center: Point = centerOf(node);
@@ -201,16 +259,25 @@ export const clockGame: Game = {
   title: 'とけい',
   planet: 'sansu',
   icon: `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="#fff" stroke="#23264f" stroke-width="4"/><path d="M30 31V12" stroke="#38a3ea" stroke-width="5" stroke-linecap="round"/><path d="M30 30L41 36" stroke="#d9502f" stroke-width="6" stroke-linecap="round"/></svg>`,
-  levels: ['なんじ', 'なんじはん', 'なんぷん'],
-  rounds(level, weigh) {
+  steps: ['なんじ', 'なんじはん', 'なんぷん', '1ぷんずつ', 'なんぷんご'],
+  rounds(step, weigh) {
+    if (step === 4) {
+      const made = new Map<string, Round>();
+      while (made.size < ROUNDS) {
+        const item = later(randomLater());
+        made.set(item.key, item);
+      }
+      return [...made.values()];
+    }
     // 同じ時刻が続かないように選び、読む問題と合わせる問題を交互に出す。
     const times: Time[] = [];
-    const candidates = Array.from({ length: 60 }, () => randomTime(level)).sort(
+    const candidates = Array.from({ length: 60 }, () => randomTime(step)).sort(
       (a, b) => weigh(timeText(b)) - weigh(timeText(a)),
     );
     for (const time of candidates) {
       if (times.length < ROUNDS && !times.some((other) => sameTime(other, time))) times.push(time);
     }
-    return times.map((time, i) => (i % 2 ? set(time, level) : read(time, level)));
+    // 1 分ずつ合わせるのは手間がかかるだけなので、読む問題だけにする。
+    return times.map((time, i) => (i % 2 && step < 3 ? set(time, step) : read(time, step)));
   },
 };

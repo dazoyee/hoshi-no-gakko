@@ -1,13 +1,19 @@
-import { friendArt, friendShadow, friends } from '../art/friends';
+import { friendArt, friendAt, friendShadow } from '../art/friends';
 import { backIcon } from '../art/icons';
 import { go, type Screen } from '../lib/app';
 import { button, centerOf, el, replay } from '../lib/dom';
 import { starBurst } from '../lib/effects';
 import { player } from '../lib/player';
 import { onRelease } from '../lib/press';
+import { range } from '../lib/random';
 import { sound } from '../lib/sound';
 import { ja, say } from '../lib/voice';
 import { homeScreen } from './home';
+
+/** まだ会っていない仲間の影を、少なくともこの数だけ見せて、続きがあることを伝える。 */
+const SHADOWS = 3;
+/** 仲間が少ないあいだも、図鑑がさびしくならないように並べる数。 */
+const FEWEST = 24;
 
 /** 仲間になった「ほしのこ」を見て、相棒を選ぶ。 */
 export const zukanScreen: Screen = (signal) => {
@@ -20,7 +26,9 @@ export const zukanScreen: Screen = (signal) => {
   const note = el('p', 'zukan-note', 'さわると あいぼうに なるよ');
 
   const list = el('div', 'friend-list scroll');
-  const nodes = friends.map((friend, index) => {
+  const total = Math.max(FEWEST, player.progress.friends + SHADOWS);
+  const nodes = range(0, total - 1).map((index) => {
+    const friend = friendAt(index);
     if (index >= player.progress.friends) {
       const node = el('div', 'friend-card is-unknown', `${friendShadow(friend)}<b>？？？</b>`);
       node.setAttribute('role', 'img');

@@ -16,6 +16,11 @@ export const playIcon = icon(
   '<path d="M7 4.500L19 12L7 19.500Z" fill="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>',
 );
 
+/** 終わりのない「ずっと」を表す、横向きの 8 の字。 */
+export const endlessIcon = icon(
+  `<path d="M12 12C9.5 8.500 8 7.500 6.300 7.500a4.500 4.500 0 0 0 0 9C8 16.500 9.500 15.500 12 12s4-4.500 5.700-4.500a4.500 4.500 0 0 1 0 9C16 16.500 14.500 15.500 12 12Z" ${stroke.replace('3.2', '2.8')}/>`,
+);
+
 export function arrowIcon(degrees: number): string {
   return icon(`<path d="M4.5 12H19M12.5 5.500L19 12l-6.5 6.5" ${stroke} transform="rotate(${degrees} 12 12)"/>`);
 }

@@ -41,7 +41,17 @@ const MOVES: Record<Direction, Cell> = {
   right: { x: 1, y: 0 },
 };
 
+export const DIRECTIONS: readonly Direction[] = ['up', 'down', 'left', 'right'];
+
 export const sameCell = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
+
+/** 1 マス進んだ先。外や岩にぶつかるなら undefined。 */
+export function move({ size, rocks }: RobotStage, from: Cell, direction: Direction): Cell | undefined {
+  const step = MOVES[direction];
+  const to = { x: from.x + step.x, y: from.y + step.y };
+  const outside = to.x < 0 || to.y < 0 || to.x >= size || to.y >= size;
+  return outside || rocks.some((rock) => sameCell(rock, to)) ? undefined : to;
+}
 
 /** S: はじめ、G: ゴール、#: いわ、*: 宝石、.: 床。 */
 function stage(name: string, map: string, slots: number, repeat = 1): RobotStage {
@@ -67,10 +77,8 @@ export function runProgram(stage: RobotStage, program: readonly Direction[]): Ru
   let gems = stage.gems.filter((gem) => !sameCell(gem, cell));
   for (let round = 0; round < stage.repeat; round++) {
     for (const [index, direction] of program.entries()) {
-      const move = MOVES[direction];
-      const next = { x: cell.x + move.x, y: cell.y + move.y };
-      const outside = next.x < 0 || next.y < 0 || next.x >= stage.size || next.y >= stage.size;
-      if (outside || stage.rocks.some((rock) => sameCell(rock, next))) {
+      const next = move(stage, cell, direction);
+      if (!next) {
         steps.push({ index, cell, bumped: true });
         return { outcome: 'bump', steps, gemsLeft: gems.length };
       }
@@ -83,8 +91,8 @@ export function runProgram(stage: RobotStage, program: readonly Direction[]): Ru
   return { outcome: 'short', steps, gemsLeft: gems.length };
 }
 
-/** 1: 順番に進む、2: いわをよけて宝石も拾う、3: くり返しを使う。 */
-export const robotLevels: readonly [readonly RobotStage[], readonly RobotStage[], readonly RobotStage[]] = [
+/** 手で作った面。1: 順番に進む、2: いわをよけて宝石も拾う、3: くり返しを使う。 */
+export const robotLevels: readonly (readonly RobotStage[])[] = [
   [
     stage('まっすぐ', '..... ..... .S..G ..... .....', 6),
     stage('まがりかど', '..... ...G. ..... .S... .....', 6),

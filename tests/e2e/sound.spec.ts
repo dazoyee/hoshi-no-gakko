@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { englishLevels } from '../../src/content/english';
 import { kanjiLevels } from '../../src/content/kanji';
-import { openGame, solveRound } from './helpers';
+import { missChoice, openGame, rested, solveRound } from './helpers';
 
 interface Heard {
   spoken: { text: string; lang: string }[];
@@ -63,7 +63,7 @@ test('えいご: 単語を英語の声で読み、触るともう一度読む', 
   await stage.locator('.speaker').tap();
   expect((await spoken(page)).slice(before)).toEqual([english]);
 
-  await solveRound(page, 'きいて タッチ', 0);
+  await solveRound(page, 0, 5);
   const { meaning } = englishLevels.flat(2).find((item) => item.word === word)!;
   expect(await spoken(page)).toContainEqual({ text: meaning, lang: 'ja-JP' });
 });
@@ -82,16 +82,33 @@ test('こくご: 漢字の読みは、答えるまで読み上げず、かなで
   const word = await stage.locator('.question').textContent();
   const { reading } = kanjiLevels.flat().find((item) => item.word === word)!;
   expect((await spoken(page)).map(({ text }) => text)).not.toContain(reading);
-  await solveRound(page, 'かんじクイズ', 0);
+  await solveRound(page, 0, 5);
   const texts = (await spoken(page)).map(({ text }) => text);
   expect(texts).toContain(reading);
   for (const text of texts) expect(text).toMatch(/^[ぁ-んァ-ヶー、。？ ]+$/);
 });
 
+test('えいご: 間違えると、違うことを声で伝え、選んだ絵と探す絵の英語を聞き比べられる', async ({ page }) => {
+  await listen(page);
+  const stage = await openGame(page, 'きいて タッチ', 0);
+  const word = (await stage.locator('.english b').textContent())!;
+  const before = (await spoken(page)).length;
+  const wrong = (await (await missChoice(stage)).getAttribute('aria-label'))!;
+  await rested(stage);
+  const chosen = englishLevels[0]![0]!.find(({ meaning }) => meaning === wrong)!;
+  expect((await spoken(page)).slice(before).map(({ text }) => text)).toEqual([
+    'ちがうよ',
+    'それは',
+    chosen.word,
+    'さがすのは',
+    word,
+  ]);
+});
+
 test('効果音が鳴り、設定で切ると音も声も出ない', async ({ page }) => {
   await listen(page);
   await openGame(page, 'たしざん', 0);
-  await solveRound(page, 'たしざん', 0);
+  await solveRound(page, 0, 5);
   expect(await page.evaluate(() => window.heard.sounds)).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => window.heard.audio?.state)).toBe('running');
 
@@ -100,7 +117,7 @@ test('効果音が鳴り、設定で切ると音も声も出ない', async ({ pa
   );
   await page.reload();
   await openGame(page, 'たしざん', 0);
-  await solveRound(page, 'たしざん', 0);
+  await solveRound(page, 0, 5);
   expect(await page.evaluate(() => window.heard.sounds)).toBe(0);
   expect(await spoken(page)).toEqual([]);
 });

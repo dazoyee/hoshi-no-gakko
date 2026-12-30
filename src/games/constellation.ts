@@ -18,6 +18,7 @@ const STAR = `
 function round(shape: Constellation, sequence: Sequence, language: Language, guide: boolean): Round {
   const { points, closeTo } = shape;
   return {
+    kind: 'play',
     key: sequence.key,
     allowance: 1,
     mount(stage) {
@@ -92,9 +93,9 @@ export const numberStarsGame: Game = {
   title: 'かずの せいざ',
   planet: 'sansu',
   icon: '<span class="icon-sky">1<i></i>2<i></i>3</span>',
-  levels: ['1ずつ', 'とばして', '120まで'],
-  rounds: (level) =>
-    sample(constellations, 2).map((shape) => round(shape, numberSequence(level, shape.points.length), 'ja', false)),
+  steps: ['1ずつ', 'とばして', '120まで', '3・4ずつ', '6〜9ずつ', '3けた'],
+  rounds: (step) =>
+    sample(constellations, 2).map((shape) => round(shape, numberSequence(step, shape.points.length), 'ja', false)),
 };
 
 export const letterStarsGame: Game = {
@@ -102,7 +103,7 @@ export const letterStarsGame: Game = {
   title: 'ABCの せいざ',
   planet: 'eigo',
   icon: '<span class="icon-sky">A<i></i>B<i></i>C</span>',
-  levels: ['Aから', 'とちゅうから', 'こもじ'],
-  rounds: (level) =>
-    sample(constellations, 2).map((shape) => round(shape, letterSequence(level, shape.points.length), 'en', true)),
+  steps: ['Aから', 'とちゅうから', 'こもじ', 'こもじの とちゅう', 'みほん なし'],
+  rounds: (step) =>
+    sample(constellations, 2).map((shape) => round(shape, letterSequence(step, shape.points.length), 'en', step < 4)),
 };

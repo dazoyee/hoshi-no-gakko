@@ -1,4 +1,6 @@
 import { games, planets } from '../games';
+import { OPEN_STEPS, type Game } from '../games/game';
+import { currentStep, isOpen } from '../games/journey';
 import { el } from '../lib/dom';
 import { isInstalled } from '../lib/install';
 import { player } from '../lib/player';
@@ -6,7 +8,7 @@ import { weakItems } from '../lib/progress';
 import { changeSetting, settings } from '../lib/settings';
 import { hasVoice } from '../lib/voice';
 
-function toggle(key: 'sound' | 'voice', label: string, signal: AbortSignal): HTMLElement {
+function toggle(key: 'sound' | 'voice' | 'beyond', label: string, signal: AbortSignal): HTMLElement {
   const row = el('label', 'toggle', `<span>${label}</span>`);
   const input = el('input');
   input.type = 'checkbox';
@@ -17,31 +19,42 @@ function toggle(key: 'sound' | 'voice', label: string, signal: AbortSignal): HTM
   return row;
 }
 
-/** 遊びごとの回数とできた割合、にがてな問題の表。 */
+/** 「ずっと」で、いまどこまで進んだか。 */
+function stepText(game: Game): string {
+  const step = currentStep(player.progress, game, settings.beyond);
+  return `${step + 1}／${game.steps.length}段階目（${game.steps[step]}）${step >= OPEN_STEPS ? ' 発展' : ''}`;
+}
+
+/** 遊びごとの問題の数とできた割合、進みぐあい、にがてな問題の表。 */
 function recordTable(): HTMLElement {
-  const played = games.filter((game) => player.progress.records[game.id]);
+  const played = games.filter((game) => player.progress.records[game.id] && isOpen(game, player.progress, true));
   if (played.length === 0) return el('p', '', 'まだ記録がありません。遊び終えると、ここに表示されます。');
   const table = el(
     'table',
     '',
-    '<thead><tr><th>遊び</th><th>回数</th><th>できた割合</th></tr></thead>',
+    '<thead><tr><th>遊び</th><th>解いた数</th><th>できた割合</th></tr></thead>',
   );
   const body = el('tbody');
   for (const game of played) {
-    const { plays, rounds, clean } = player.progress.records[game.id]!;
+    const { rounds, clean } = player.progress.records[game.id]!;
     const rate = Math.round((clean / Math.max(1, rounds)) * 100);
     const planet = planets.find(({ id }) => id === game.planet)!;
     const row = el('tr');
     const name = el('td');
     name.append(game.title, el('small', '', planet.title));
-    row.append(name, el('td', '', `${plays}回`), el('td', '', `${rate}%`));
+    row.append(name, el('td', '', `${rounds}問`), el('td', '', `${rate}%`));
     body.append(row);
     const weak = weakItems(player.progress, game.id, 5);
+    const cell = el('td');
+    cell.colSpan = 3;
+    if (game.id in player.progress.climbs) cell.append(el('p', '', `「ずっと」: ${stepText(game)}`));
     if (weak.length > 0) {
-      const cell = el('td');
-      cell.colSpan = 3;
-      cell.textContent = `にがて: ${weak.join('、')}`;
-      const detail = el('tr', 'weak-row');
+      const list = el('p', 'weak-items');
+      list.textContent = `にがて: ${weak.join('、')}`;
+      cell.append(list);
+    }
+    if (cell.childElementCount > 0) {
+      const detail = el('tr', 'detail-row');
       detail.append(cell);
       body.append(detail);
     }
@@ -73,12 +86,20 @@ export function createParentDialog(signal: AbortSignal, onReset: () => void): HT
     <section>
       <h3>学習の記録</h3>
       <div class="records"></div>
-      <p>「できた割合」は、間違えずに解けた問題の割合です。にがてな問題は、次から出やすくなります。</p>
+      <p>「できた割合」は、間違えずに解けた問題の割合です。間違えた計算・漢字・言葉・英語は、少しあとにもう一度出し、次からも出やすくします。</p>
     </section>
 
     <section>
       <h3>遊び方の目安</h3>
-      <p>1 回は 1〜3 分ほどです。どの遊びも 3 段階あり、好きな段階から始められます。間違えても減点や時間切れはなく、最後まで遊ぶと必ず星がもらえます。</p>
+      <p>段階を選ぶ遊びは、1 回 1〜3 分ほどです。間違えても減点や時間切れはなく、最後まで遊ぶと必ず星がもらえます。</p>
+      <p>「ずっと」は終わりのない遊びです。10 問ごとにひとやすみの画面が出て、いつやめても星は残ります。20 分ほど続けて遊ぶと、相棒が「また あした」と声をかけます。</p>
+    </section>
+
+    <section>
+      <h3>「ずっと」の進み方</h3>
+      <p>続けてできると次の段階へ、続けて間違えると前の段階へ、自動で移ります。漢字・言葉・英語は、ほとんど覚えるまで次へ進みません。覚えた問題は、翌日、3 日後、1 週間後のように間をあけて、もう一度出します。</p>
+      <p>1 年生の内容ができるようになると、2 けたの計算、九九、2 年生の漢字などに進みます。九九は、たしざんとひきざんの両方が 2 けたの計算まで進むと始まります。</p>
+      <div class="beyond"></div>
     </section>
 
     <section>
@@ -102,6 +123,7 @@ export function createParentDialog(signal: AbortSignal, onReset: () => void): HT
   dialog.setAttribute('aria-labelledby', 'parent-title');
   const find = <T extends HTMLElement>(selector: string) => dialog.querySelector<T>(selector)!;
   find('.toggles').append(toggle('sound', '効果音', signal), toggle('voice', '読み上げ', signal));
+  find('.beyond').append(toggle('beyond', '1 年生より先の内容も出す', signal));
   find('.add-to-home').hidden = isInstalled();
 
   const confirm = find('.reset-confirm');

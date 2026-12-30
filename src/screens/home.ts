@@ -1,5 +1,5 @@
-import { friendArt, friends } from '../art/friends';
-import { bookIcon, starIcon } from '../art/icons';
+import { friendArt, friendAt } from '../art/friends';
+import { bookIcon, endlessIcon, starIcon } from '../art/icons';
 import { planetArt } from '../art/planets';
 import { planets } from '../games';
 import { go, type Screen } from '../lib/app';
@@ -10,6 +10,7 @@ import { onHold, onRelease } from '../lib/press';
 import { changeSetting, settings } from '../lib/settings';
 import { sound } from '../lib/sound';
 import { ja, say } from '../lib/voice';
+import { endlessScreen } from './endless';
 import { createParentDialog } from './parent';
 import { planetScreen } from './planet';
 import { zukanScreen } from './zukan';
@@ -55,7 +56,13 @@ export const homeScreen: Screen = (signal) => {
     space.append(node);
   }
 
-  const partner = friends[player.progress.partner]!;
+  const endless = button('key key-main endless-all', 'ずっと あそぶ', `${endlessIcon}<span>ずっと あそぶ</span>`);
+  onRelease(endless, signal, (at) => {
+    sound.whoosh();
+    go(endlessScreen(null), at);
+  });
+
+  const partner = friendAt(player.progress.partner);
   const buddy = button('home-buddy', partner.name, friendArt(partner));
   onRelease(buddy, signal, () => {
     sound.tap();
@@ -68,7 +75,7 @@ export const homeScreen: Screen = (signal) => {
   const zukan = button(
     'key zukan-button',
     'ほしのこ ずかん',
-    `${bookIcon}<span>ずかん<small>${player.progress.friends}／${friends.length}</small></span>`,
+    `${bookIcon}<span>ずかん<small>なかま ${player.progress.friends}</small></span>`,
   );
   onRelease(zukan, signal, (at) => go(zukanScreen, at));
   const ground = el('footer', 'ground');
@@ -76,6 +83,6 @@ export const homeScreen: Screen = (signal) => {
 
   screen.append(header);
   if (settings.installNotice && !isInstalled()) screen.append(installNotice(() => dialog.showModal(), signal));
-  screen.append(space, ground, dialog);
+  screen.append(space, endless, ground, dialog);
   return screen;
 };

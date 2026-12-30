@@ -1,0 +1,70 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`仲間 > 番号と姿の対応は変えない。変えると、もう会った仲間が別の姿になってしまう 1`] = `
+[
+  {
+    "accent": "#ff9f1c",
+    "body": "star",
+    "color": "#ffc83d",
+    "name": "ほしまる",
+    "pattern": "plain",
+    "topper": "none",
+  },
+  {
+    "accent": "#fff3c4",
+    "body": "round",
+    "color": "#38a3ea",
+    "name": "ぽこ",
+    "pattern": "belly",
+    "topper": "antenna",
+  },
+  {
+    "accent": "#ff8fb0",
+    "body": "star",
+    "color": "#5fd0e8",
+    "name": "にじほし",
+    "pattern": "patch",
+    "topper": "crown",
+  },
+  {
+    "accent": "#fff0d6",
+    "body": "drop",
+    "color": "#ff9d7a",
+    "name": "ゆめまる",
+    "pattern": "belly",
+    "topper": "bunny",
+  },
+  {
+    "accent": "#ffe27a",
+    "body": "cloud",
+    "color": "#ff8fa3",
+    "name": "はなりん",
+    "pattern": "stripes",
+    "topper": "ring",
+  },
+  {
+    "accent": "#e2703a",
+    "body": "egg",
+    "color": "#ffd36e",
+    "name": "みどりぽぽ",
+    "pattern": "stripes",
+    "topper": "bow",
+  },
+  {
+    "accent": "#ffd34d",
+    "body": "square",
+    "color": "#9fb4ff",
+    "name": "こだまぽぽ",
+    "pattern": "patch",
+    "topper": "leaf",
+  },
+  {
+    "accent": "#fff0d6",
+    "body": "egg",
+    "color": "#ff9d7a",
+    "name": "ゆめまる 2ごう",
+    "pattern": "belly",
+    "topper": "propeller",
+  },
+]
+`;

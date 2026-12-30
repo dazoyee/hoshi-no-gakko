@@ -6,9 +6,11 @@ export interface Settings {
   voice: boolean;
   /** ホーム画面への追加の案内を出すか。 */
   installNotice: boolean;
+  /** 「ずっと」で、1 年生より先の内容にも進むか。 */
+  beyond: boolean;
 }
 
-const defaults: Settings = { sound: true, voice: true, installNotice: true };
+const defaults: Settings = { sound: true, voice: true, installNotice: true, beyond: true };
 
 function load(): Settings {
   const loaded = { ...defaults };

@@ -25,13 +25,17 @@ const has =
   ({ color, shape }: Item) =>
     color === name || shape === name;
 
-/** 1: 条件が 1 つ、2: 〜じゃない、3: 2 つの条件の組み合わせ。 */
-export const ruleLevels: readonly [readonly Rule[], readonly Rule[], readonly Rule[]] = [
+/** 1: 条件が 1 つ、2: 〜じゃない、3: 2 つの条件の組み合わせ、4: 組み合わせと「ない」。 */
+export const ruleLevels: readonly (readonly Rule[])[] = [
   names.map((name) => ({ condition: name, test: has(name) })),
   names.map((name) => ({ condition: `${name} じゃない`, test: (item) => !has(name)(item) })),
   items.flatMap(({ color, shape }) => [
     { condition: `${color}で ${shape}`, test: (item: Item) => has(color)(item) && has(shape)(item) },
     { condition: `${color} または ${shape}`, test: (item: Item) => has(color)(item) || has(shape)(item) },
+  ]),
+  items.flatMap(({ color, shape }) => [
+    { condition: `${color}で、${shape} じゃない`, test: (item: Item) => has(color)(item) && !has(shape)(item) },
+    { condition: `${color}でも ${shape}でも ない`, test: (item: Item) => !has(color)(item) && !has(shape)(item) },
   ]),
 ];
 

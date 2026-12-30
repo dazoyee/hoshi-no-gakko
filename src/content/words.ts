@@ -1,4 +1,3 @@
-import type { Level } from '../lib/progress';
 import { shuffle } from '../lib/random';
 
 export interface Word {
@@ -15,8 +14,8 @@ const parse = (list: string): Word[] =>
       return { text, picture };
     });
 
-/** 1: 清音と濁音、2: 小さい字とのばす音、3: カタカナ。 */
-export const wordLevels: readonly [readonly Word[], readonly Word[], readonly Word[]] = [
+/** 1: 清音と濁音、2: 小さい字とのばす音、3: カタカナ、4: 長いひらがな、5: 長いカタカナ。 */
+export const wordLevels: readonly (readonly Word[])[] = [
   parse(`
     ねこ:🐱 いぬ:🐶 うし:🐮 さる:🐵 くま:🐻 かえる:🐸 うさぎ:🐰 ぶた:🐷 ひよこ:🐤 へび:🐍
     かめ:🐢 くじら:🐳 いるか:🐬 さかな:🐟 かに:🦀 たこ:🐙 いか:🦑 えび:🦐 ぞう:🐘 きりん:🦒
@@ -33,6 +32,18 @@ export const wordLevels: readonly [readonly Word[], readonly Word[], readonly Wo
     ピアノ:🎹 ギター:🎸 カメラ:📷 テレビ:📺 ライオン:🦁 パンダ:🐼 コアラ:🐨 ペンギン:🐧 ドーナツ:🍩
     ハンバーガー:🍔 チョコレート:🍫 メロン:🍈 レモン:🍋 サッカー:⚽ プレゼント:🎁 ロボット:🤖 シャツ:👕
     ズボン:👖 トラック:🚚 ヨット:⛵ ピザ:🍕 チーズ:🧀 スプーン:🥄 ベル:🔔 ゴリラ:🦍
+  `),
+  parse(`
+    かたつむり:🐌 てんとうむし:🐞 さくらんぼ:🍒 とうがらし:🌶️ にわとり:🐔 しんかんせん:🚄 ひまわり:🌻
+    さつまいも:🍠 おべんとう:🍱 はくちょう:🦢 ふくろう:🦉 こうもり:🦇 はりねずみ:🦔 くじゃく:🦚
+    かんらんしゃ:🎡 ふじさん:🗻 おまわりさん:👮 うちゅうじん:👽 でんきゅう:💡 ぼうえんきょう:🔭
+    けんびきょう:🔬 ちきゅう:🌏 かみなり:⚡ たつまき:🌪️
+  `),
+  parse(`
+    ブロッコリー:🥦 サンドイッチ:🥪 ソフトクリーム:🍦 パイナップル:🍍 クロワッサン:🥐 スノーボード:🏂
+    バイオリン:🎻 トランペット:🎺 サクソフォン:🎷 カンガルー:🦘 フラミンゴ:🦩 オランウータン:🦧
+    パソコン:💻 スマートフォン:📱 バドミントン:🏸 ボウリング:🎳 リュックサック:🎒 スーツケース:🧳
+    フライパン:🍳 ポップコーン:🍿 キャンディー:🍬 ホットドッグ:🌭 パトカー:🚓 ジグソーパズル:🧩
   `),
 ];
 
@@ -59,17 +70,22 @@ const confusing: Record<string, string> = {
   マ: 'ム',
   ナ: 'メ',
   ス: 'ヌ',
+  ォ: 'オ',
+  ュ: 'ユ',
+  フ: 'ワ',
+  ソ: 'ン',
+  ド: 'ト',
 };
 
 /** 答えに出てこない字を、まちがえやすいものを先にして count 個返す。 */
-export function decoysFor(text: string, count: number, level: Level): string[] {
+export function decoysFor(text: string, count: number, step: number): string[] {
   const found = new Set<string>();
   for (const letter of text) {
     const decoy = confusing[letter];
     if (decoy && !text.includes(decoy)) found.add(decoy);
   }
   // 足りない分は、同じ段階のほかの言葉の字で補う。
-  const others = shuffle(wordLevels[level].flatMap((word) => [...word.text]));
+  const others = shuffle(wordLevels[step]!.flatMap((word) => [...word.text]));
   for (const letter of others) if (!text.includes(letter)) found.add(letter);
   return [...found].slice(0, count);
 }

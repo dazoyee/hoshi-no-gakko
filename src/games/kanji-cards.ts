@@ -7,7 +7,7 @@ import { after } from '../lib/time';
 import { ja, say } from '../lib/voice';
 import type { Game, Round } from './game';
 
-const PAIRS = [3, 4, 6] as const;
+const PAIRS: readonly number[] = [3, 4, 6, 6];
 const PEEK_MS = 1100;
 const FACE_DOWN = 'うらがえしの カード';
 
@@ -19,6 +19,7 @@ interface Card {
 /** 漢字と絵の組を、めくって探す。 */
 function round(items: readonly Kanji[]): Round {
   return {
+    kind: 'play',
     key: items.map(kanjiKey).join('・'),
     // 覚えるまでの「はずれ」は、遊びの一部として数えない。
     allowance: items.length * 2,
@@ -78,11 +79,11 @@ export const kanjiCardsGame: Game = {
   title: 'かんじカード',
   planet: 'kokugo',
   icon: '<span class="icon-cards"><i>木</i><i>🌳</i></span>',
-  levels: ['3くみ', '4くみ', '6くみ'],
-  rounds(level) {
-    const count = PAIRS[level];
+  steps: ['3くみ', '4くみ', '6くみ', '2年の かんじ'],
+  rounds(step) {
+    const count = PAIRS[step]!;
     // その段階で新しく習う字を出やすくする。
-    const items = weightedSample(cardPool(level), count * 2, (item) => (kanjiLevels[level].includes(item) ? 3 : 1));
+    const items = weightedSample(cardPool(step), count * 2, (item) => (kanjiLevels[step]!.includes(item) ? 3 : 1));
     return [round(items.slice(0, count)), round(items.slice(count))];
   },
 };
