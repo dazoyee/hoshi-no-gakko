@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="sky" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#4a45a8"/><stop offset="1" stop-color="#1d2154"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <g fill="#fff"><circle cx="86" cy="120" r="7"/><circle cx="430" cy="92" r="9"/><circle cx="452" cy="232" r="6"/><circle cx="62" cy="258" r="6"/><circle cx="150" cy="66" r="5"/></g>
+  <path d="M-20 440Q256 330 532 440V540H-20Z" fill="#34b27b"/>
+  <path d="M-20 440Q256 330 532 440" fill="none" stroke="#1c7d53" stroke-width="12"/>
+  <g transform="translate(76 64) scale(3.6)">
+    <path d="M50 14Q55 14 58 22L64 36L80 38Q93 40 84 50L72 61L75 78Q77 93 64 87L50 79L36 87Q23 93 25 78L28 61L16 50Q7 40 20 38L36 36L42 22Q45 14 50 14Z" fill="#ffc83d" stroke="#23264f" stroke-width="4" stroke-linejoin="round"/>
+    <g fill="#ff7f8f" opacity=".6"><circle cx="30" cy="59" r="5"/><circle cx="70" cy="59" r="5"/></g>
+    <path d="M34 51Q39 43 44 51M56 51Q61 43 66 51" fill="none" stroke="#23264f" stroke-width="4" stroke-linecap="round"/>
+    <path d="M42 57Q50 71 58 57Z" fill="#e2485d" stroke="#23264f" stroke-width="3.400" stroke-linejoin="round"/>
+    <path d="M22 13L50 2L78 13L50 24Z" fill="#23264f" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/>
+    <path d="M74 15V29" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/><circle cx="74" cy="31" r="3.600" fill="#ff7f5c"/>
+  </g>
+</svg>

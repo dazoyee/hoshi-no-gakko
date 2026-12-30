@@ -1,0 +1,27 @@
+{
+  "name": "hoshi-no-gakko",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "generate:icons": "pwa-assets-generator",
+    "generate:fonts": "node scripts/generate-fonts.ts"
+  },
+  "devDependencies": {
+    "@expo-google-fonts/klee-one": "^0.4.2",
+    "@expo-google-fonts/zen-maru-gothic": "^0.4.2",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@vite-pwa/assets-generator": "^2.0.0",
+    "subset-font": "^2.10.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}
