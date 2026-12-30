@@ -982,11 +982,11 @@ main {
   grid-area: 1 / 1;
   margin-top: 4%;
   color: var(--ink);
-  font-size: clamp(15px, 5.6cqw, 24px);
+  font-size: calc(var(--star-size) * 0.35);
 }
 
 .sky-star.is-long b {
-  font-size: clamp(12px, 4.3cqw, 18px);
+  font-size: calc(var(--star-size) * 0.29);
 }
 
 .sky-star.is-lit {
