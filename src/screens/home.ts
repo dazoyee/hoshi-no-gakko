@@ -9,6 +9,7 @@ import { player } from '../lib/player';
 import { onHold, onRelease } from '../lib/press';
 import { changeSetting, settings } from '../lib/settings';
 import { sound } from '../lib/sound';
+import { applyUpdate } from '../lib/update';
 import { ja, say } from '../lib/voice';
 import { endlessScreen } from './endless';
 import { createParentDialog } from './parent';
@@ -39,6 +40,7 @@ export const homeScreen: Screen = (signal) => {
   const screen = el('main', 'home night');
   screen.setAttribute('aria-label', 'ほしの がっこう');
   const dialog = createParentDialog(signal, () => go(homeScreen));
+  dialog.addEventListener('close', applyUpdate, { signal });
 
   const parent = button('parent-button for-parent', 'おうちの方へ（長押しで開く）', '<span>おうちのひと</span>');
   onHold(parent, HOLD_MS, signal, () => dialog.showModal());

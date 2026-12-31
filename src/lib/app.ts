@@ -1,5 +1,6 @@
 import { isCalm } from './effects';
 import type { Point } from './dom';
+import { applyUpdate } from './update';
 import { hush } from './voice';
 
 /** 画面を組み立てる。signal が中断されたら、その画面の処理をすべて止める。 */
@@ -20,6 +21,7 @@ export function go(screen: Screen, at?: Point): void {
   current = { node, controller };
   root().append(node);
   node.focus({ preventScroll: true });
+  applyUpdate();
   if (!previous) return;
 
   previous.node.inert = true;

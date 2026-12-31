@@ -1,10 +1,12 @@
 import './style.css';
 import { go } from './lib/app';
 import { unlockSound } from './lib/sound';
+import { initUpdate } from './lib/update';
 import { hush, unlockVoice } from './lib/voice';
 import { homeScreen } from './screens/home';
 
 go(homeScreen);
+initUpdate(() => document.querySelector('#app > .home:last-child') !== null && !document.querySelector('dialog[open]'));
 
 // 端末の空きが減ったときに、記録が自動で消されにくくする。
 void navigator.storage?.persist?.().catch(() => {});
