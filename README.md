@@ -92,20 +92,9 @@ Safari で遊んだ記録は、ホーム画面のアプリに引き継がれな�
 読み上げには、端末に入っている音声を使います。
 英語の音声がない端末では、つづりと読みがなを見て答えられます。
 
-## 開発
+## 貢献
 
-```sh
-npm install
-npm run dev        # 開発サーバー
-npm test           # 単体テスト
-npm run build      # 型検査とビルド
-npx playwright install webkit chromium-headless-shell
-npm run test:e2e   # ビルドした成果物に対する画面のテスト
-```
-
-画面で使う文字を増やしたときは `npm run generate:fonts`、`public/logo.svg` を変えたときは `npm run generate:icons` で作り直します。
-
-`main` に push すると、GitHub Actions がテストをしてから GitHub Pages に公開します。
+開発環境の構築・テスト・公開の手順は [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
 
 ## 使用しているフォント
 
@@ -113,3 +102,9 @@ npm run test:e2e   # ビルドした成果物に対する画面のテスト
 
 - [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic)（[SIL Open Font License 1.1](public/licenses/zen-maru-gothic-OFL.txt)）
 - [Klee One](https://github.com/fontworks-fonts/Klee)（[SIL Open Font License 1.1](public/licenses/klee-one-OFL.txt)）
+
+## ライセンス
+
+[MIT](LICENSE) © 2026 dazoyee
+
+同梱しているフォントは MIT の対象外で、上記の SIL Open Font License 1.1 に従います。
